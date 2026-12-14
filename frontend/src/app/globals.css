@@ -2220,8 +2220,17 @@ input[type="checkbox"] {
   .nav-links a,
   .nav-account a {
     font-size: 0.77rem;
-    /* Room for the signed-in "ประวัติของฉัน" link before the 900px menu toggle. */
-    margin-inline: 4px;
+  }
+
+  /* Long account names must not push the signed-in menu past the viewport before
+     the 900px toggle; the full name stays in the link text and title. */
+  .nav-account__name {
+    display: inline-block;
+    max-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
   }
 
   .hero-grid {
