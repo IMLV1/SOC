@@ -160,6 +160,15 @@ export default function SessionProvider({
               รอบฝึกของฉัน
             </Link>
           )}
+          {session && (
+            <Link
+              href="/history"
+              onClick={() => setNavOpen(false)}
+              aria-current={pathname.startsWith("/history") ? "page" : undefined}
+            >
+              ประวัติของฉัน
+            </Link>
+          )}
         </div>
         <div className="nav-account" id="account-links">
           {filePreview ? <span>ตัวอย่างจากไฟล์ · ไม่เชื่อมบัญชี</span> : loading ? (
