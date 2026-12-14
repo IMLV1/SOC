@@ -63,6 +63,9 @@ services:
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?Set publishable key}
       SUPABASE_TOKEN_KEY_FILE: /run/secrets/token_key
       SUPABASE_AUTH_CALLBACK_URL: ${SUPABASE_AUTH_CALLBACK_URL:?Set callback URL}
+      # Optional: exact <web origin>/reset-password, also allow-listed in Supabase
+      # Redirect URLs. Empty keeps password reset unavailable (503).
+      PASSWORD_RESET_REDIRECT_URL: ${PASSWORD_RESET_REDIRECT_URL:-}
       SOC_AI_PROVIDER: ${SOC_AI_PROVIDER:-dify}
       DIFY_API_BASE_URL: ${DIFY_API_BASE_URL:-https://api.dify.ai/v1}
       SOC_KB_ENABLED: ${SOC_KB_ENABLED:-true}

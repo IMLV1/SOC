@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from app.analysis.models import QuestionInput, RetryInput
 from app.auth.google_routes import GoogleStartInput
 from app.auth.models import LoginInput, RegisterInput, Strict
+from app.auth.password_reset import ResetConfirmInput, ResetRequestInput
 from app.evaluation.routes import CommentInput
 from app.exams.models import ReviewInput, StartAttemptInput, SubmitInput
 from app.grading.written_ai import FeedbackRequest
@@ -57,6 +58,11 @@ INPUTS = [
         {"email": "user@example.test", "password": "a secret", "display_name": "Learner"},
     ),
     (GoogleStartInput, {"purpose": "login"}),
+    (ResetRequestInput, {"email": "user@example.test"}),
+    (
+        ResetConfirmInput,
+        {"access_token": "a.b.c", "refresh_token": "refresh", "password": "Pass123"},
+    ),
     (TrainingSelection, {"scenario_ids": [IDENTITY], "seed": 0}),
     (VersionInput, {"expected_version": 1}),
     (

@@ -79,7 +79,10 @@ export async function write<T>(
   const isRegistration = path === "/auth/register";
   const isLogin = path === "/auth/login";
   const isLogout = path === "/auth/logout";
-  if (isRegistration || isLogin) clearCsrfToken();
+  // Anonymous reset forms consume a one-time challenge like login/register, and a
+  // completed reset revokes every session, so neither may reuse a cached token.
+  const isPasswordReset = path.startsWith("/auth/password-reset/");
+  if (isRegistration || isLogin || isPasswordReset) clearCsrfToken();
   const token = await csrfForWrite();
   const response = await fetch(`/api/v1${path}`, {
     method: options.method ?? "POST",
@@ -95,7 +98,7 @@ export async function write<T>(
     body: JSON.stringify(payload),
   });
   if (response.status === 204) {
-    if (isLogout) clearCsrfToken();
+    if (isLogout || isPasswordReset) clearCsrfToken();
     return undefined as T;
   }
   const body = await response.json();
@@ -103,7 +106,7 @@ export async function write<T>(
     if (response.status === 401 || response.status === 403) clearCsrfToken();
     throw new ApiError(response.status, body.error?.code ?? "REQUEST_FAILED");
   }
-  if (isRegistration || isLogout) clearCsrfToken();
+  if (isRegistration || isLogout || isPasswordReset) clearCsrfToken();
   else if (isLogin) cacheCsrfToken(body.data);
   return body.data as T;
 }

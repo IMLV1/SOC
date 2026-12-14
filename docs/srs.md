@@ -1,5 +1,9 @@
 # SOC Learning Lab — SRS ฉบับเริ่มต้น
 
+## Decision 14 ธ.ค. 2026 — ลืมรหัสผ่าน
+
+ผู้ใช้ยืนยัน: ใช้ Supabase Auth ส่งลิงก์รีเซ็ต (ค่าอีเมล/อายุ token/เพดานส่งตาม Supabase project), หลังตั้งรหัสใหม่ปลด session ทุกเครื่องทั้ง Supabase และ SOC ไม่ auto-login, และบัญชี Google-only ตั้งรหัสผ่านผ่าน flow นี้ไม่ได้ (ตอบข้อความกลางเหมือนลิงก์ไม่ถูกต้อง) รายละเอียดและสิ่งที่ต้องตั้งก่อนเปิดจริงดู [password-reset-plan](password-reset-plan.md)
+
 ## Decision 14 ธ.ค. 2026 — โควตา AI และ job ตรวจข้อสอบที่ล้ม
 
 ผู้ใช้เลือกทางเลือก A: โควตา logical AI requests รายวันที่หมดแล้วต้องไม่ขวางการ submit ข้อสอบ ระบบ freeze คำตอบตามปกติ แต่ไม่ dispatch `exam_grade` ให้ attempt เป็น `needs_review` และ `exam_ai_grades.error_code='AI_QUOTA_EXCEEDED'` (usage `released`) เพื่อรอ Instructor ตรวจ การปฏิเสธไม่เพิ่มตัวนับ ledger ใด ๆ. เมื่อ job `exam_grade` หมด retry หรือ evaluator ล้มซ้ำ attempt ไป `needs_review` ด้วย `EXAM_GRADE_JOB_EXHAUSTED` (usage `unknown` ถ้าอาจ dispatch แล้ว) ไม่ auto-pass. การปลดล็อกระดับนับเฉพาะ attempt ที่ผ่านของ case ที่ยัง enabled และใช้เงื่อนไข `passed >= enabled cases` ที่เดียวกับ lazy backfill และ level status ดู [แผน/ผลแก้](bug-fix-plan-2026-12-14.md)

@@ -172,6 +172,11 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
                 : "เข้าสู่ระบบ"}
           </button>
           {message && <p role="alert">{message}</p>}
+          {!register && (
+            <p className="form-help">
+              <Link href="/forgot-password">ลืมรหัสผ่าน?</Link>
+            </p>
+          )}
         </form>
         {!register && (
           <>
