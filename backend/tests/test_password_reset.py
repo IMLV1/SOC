@@ -110,17 +110,20 @@ def test_request_rejects_bad_origin_and_is_rate_limited(reset):
 
 def test_confirm_changes_password_and_revokes_every_session(reset):
     client, url, state, _ = reset
-    with TestClient(app, headers={"Origin": "http://testserver"}) as second:
-        assert login(second).status_code == 200
-        assert second.get("/api/v1/auth/session").status_code == 200
-        response = confirm(client)
-        assert response.status_code == 204, response.text
-        assert response.headers["referrer-policy"] == "no-referrer"
-        assert ("PUT", "/user", {"password": "New1234"}) in state["calls"]
-        assert ("POST", "/logout?scope=global", None) in state["calls"]
-        # Not auto-signed-in, and other devices are signed out too.
+    # Two signed-in "devices": keep the first cookie, then sign in again.
+    first_device = client.cookies.get(auth.SESSION)
+    assert login(client).status_code == 200
+    second_device = client.cookies.get(auth.SESSION)
+    assert first_device and second_device and first_device != second_device
+    response = confirm(client)
+    assert response.status_code == 204, response.text
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert ("PUT", "/user", {"password": "New1234"}) in state["calls"]
+    assert ("POST", "/logout?scope=global", None) in state["calls"]
+    # Not auto-signed-in, and every device is signed out.
+    for cookie in (first_device, second_device):
+        client.cookies.set(auth.SESSION, cookie)
         assert client.get("/api/v1/auth/session").status_code == 401
-        assert second.get("/api/v1/auth/session").status_code == 401
     rows = asyncio.run(
         sql(
             url("migration_owner"),
