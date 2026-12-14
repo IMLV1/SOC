@@ -55,5 +55,6 @@ test("history reports an expired session instead of an empty page", async ({ pag
     return route.fulfill({ status: 404, json: { error: { code: "NOT_FOUND" } } });
   });
   await page.goto("/history");
-  await expect(page.getByRole("alert")).toHaveText("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+  // Next.js also renders an empty route announcer with role=alert; target the page's own message.
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
 });
