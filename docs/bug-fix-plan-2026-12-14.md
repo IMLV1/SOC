@@ -62,6 +62,10 @@
 - `docs/getting-started.md` ระบุ Next.js 16.4.0 แต่ lockfile เป็น 16.4.1: แก้แล้ว
 - `compose.yaml` mount `dify_app_key` ให้ worker/evaluator เสมอ ขณะที่ `compose.dify.yaml` ระบุว่าเป็น opt-in:
   ไม่ใช่ bug (ไฟล์ว่างจาก `init-local.py` และ provider ยัง `mock`) แต่ควรแก้คำอธิบายให้ตรง **รอยืนยันว่าตั้งใจ**
+- `frontend/next-env.d.ts` ที่ commit ไว้ (`bdc087b`) อ้าง `.next/dev/types/*` ซึ่ง `next dev` สร้าง แต่ `npm run build`/`typecheck`
+  เขียนกลับเป็น `.next/types/*` ทำให้ working tree สกปรกทุกครั้งที่ build (และ hook auto-commit จะเก็บไฟล์ generated)
+  ข้อเสนอ: เอาไฟล์ออกจาก git และเพิ่มใน `.gitignore` ตามคำแนะนำของ Next.js เพราะ `typecheck` รัน `next typegen` สร้างให้อยู่แล้ว
+  **รอยืนยัน** เพราะกระทบทุกคนในทีม
 
 ## ลำดับที่เสนอ
 
