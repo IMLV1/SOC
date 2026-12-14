@@ -63,6 +63,7 @@ async def materialize_level_unlock(session: AsyncSession, user_id: UUID, level_i
                     (SELECT count(*) FROM app.exam_cases c
                      WHERE c.level_id=previous.id AND c.enabled) AS case_count,
                     (SELECT count(DISTINCT a.id) FROM app.exam_attempts a
+                     JOIN app.exam_cases c ON c.id=a.case_id AND c.enabled
                      JOIN app.grading_revisions g ON g.attempt_id=a.id
                      WHERE a.owner_user_id=:user AND a.level_id=previous.id
                        AND a.status='passed'
