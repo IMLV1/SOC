@@ -2220,6 +2220,8 @@ input[type="checkbox"] {
   .nav-links a,
   .nav-account a {
     font-size: 0.77rem;
+    /* Room for the signed-in "ประวัติของฉัน" link before the 900px menu toggle. */
+    margin-inline: 4px;
   }
 
   .hero-grid {
