@@ -41,13 +41,11 @@ GENERIC_REQUEST_MESSAGE = "หากอีเมลนี้มีบัญช�
 class ResetRequestInput(InputModel):
     email: str = Field(max_length=254)
 
-    _normalize = LoginInput.__pydantic_decorators__.field_validators["email_format"]
-
-    def model_post_init(self, __context: Any) -> None:
-        normalized = self.email.strip().lower()
-        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", normalized):
-            raise ValueError("Invalid email")
-        object.__setattr__(self, "email", normalized)
+    @field_validator("email", mode="before")
+    @classmethod
+    def email_format(cls, value: object) -> str:
+        # Same normalization as LoginInput so rate limits key on one address form.
+        return LoginInput.email_format(value)  # type: ignore[arg-type]
 
 
 class ResetConfirmInput(InputModel):
