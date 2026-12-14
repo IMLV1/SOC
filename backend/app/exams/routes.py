@@ -627,8 +627,11 @@ async def submit_attempt(
             and policy["cost_bound_verified"]
             and policy["workflow_id"]
         )
-        if auto_grade:
-            await reserve_logical_request(session, owner)
+        # Policy 14 Dec 2026 (BUG-2 option A): an exhausted AI quota must never
+        # block freezing the answer; the attempt waits for review instead.
+        quota_exhausted = auto_grade and not await try_reserve_logical_request(session, owner)
+        if quota_exhausted:
+            auto_grade = False
         await session.execute(
             text("""UPDATE app.exam_attempts SET status=:status,submitted_at=:now,
                version=version+1 WHERE id=:attempt"""),
@@ -638,6 +641,22 @@ async def submit_attempt(
                 "status": "submitted" if auto_grade else "needs_review",
             },
         )
+        if quota_exhausted:
+            await session.execute(
+                text("""INSERT INTO app.exam_ai_grades
+                  (attempt_id,owner_user_id,policy_version,workflow_id,corpus_revision,
+                   reserved_usd,status,error_code,usage_status,finished_at)
+                  VALUES (:attempt,:owner,:version,:workflow,:corpus,0,'needs_review',
+                   'AI_QUOTA_EXCEEDED','released',:now)"""),
+                {
+                    "attempt": attempt_id,
+                    "owner": owner,
+                    "version": policy["version"],
+                    "workflow": policy["workflow_id"],
+                    "corpus": policy["corpus_revision"],
+                    "now": now,
+                },
+            )
         if auto_grade:
             await session.execute(
                 text("""INSERT INTO app.exam_ai_grades
