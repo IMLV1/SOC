@@ -1,8 +1,23 @@
 # แผนระบบลืมรหัสผ่านทางอีเมล
 
-สถานะ: **Draft / ยังไม่ได้ implement หรือ deploy** — 16 ตุลาคม 2026
+## Implementation 14 ธ.ค. 2026 (ผ่าน Supabase Auth) — supersede แผนเดิมด้านล่าง
 
-เอกสารนี้เป็นแผนงาน ยังใช้รีเซ็ตรหัสผ่านไม่ได้ และไม่ได้เปลี่ยนสัญญา API ที่อนุมัติหรือผลตรวจ checklist
+ผู้ใช้ตัดสินใจ 14 ธ.ค. 2026: ใช้ Supabase Auth ส่งลิงก์รีเซ็ต (อีเมลผู้ส่ง, อายุ token และเพดานส่งตามที่ตั้งใน Supabase project) หลังตั้งรหัสใหม่ **ปลด session ทุกเครื่อง** ไม่ auto-login และ **บัญชี Google-only ตั้งรหัสผ่านผ่าน flow นี้ไม่ได้** แผน token table/outbox/email adapter เดิมด้านล่างจึงไม่ใช้แล้ว
+
+| ส่วน | พฤติกรรม |
+|---|---|
+| `POST /api/v1/auth/password-reset/request` (draft, ซ่อนจาก OpenAPI) | Origin/CSRF challenge, rate limit 3/นาที ต่อ IP และต่ออีเมล, เรียก Supabase `/recover` ด้วย `redirect_to` จาก `PASSWORD_RESET_REDIRECT_URL` ฝั่ง server (ไม่ใช้ Host/ค่าจาก client) แล้วตอบ 202 ข้อความกลางเดียวกันทุกกรณี |
+| `POST /api/v1/auth/password-reset/confirm` | รับ `access_token`/`refresh_token` จาก fragment ใน body; ตรวจ token กับ Supabase, ต้องมี `amr` = `recovery`, ผู้ใช้ SOC ต้อง active และมี identity `email`; ไม่ผ่าน → 400 `RESET_LINK_INVALID` (ข้อความเดียวกันทุกเหตุผล) ผ่าน → `PUT /user` เปลี่ยนรหัส, revoke ทุก `auth_sessions` + ล้าง token ใน `supabase_sessions` + audit `auth.password_reset` ใน transaction เดียว, Supabase `logout?scope=global` แล้วตอบ 204 พร้อมล้าง cookie |
+| `/forgot-password`, `/reset-password` | ลิงก์จากหน้า login; reset page อ่าน fragment ครั้งเดียว ลบออกจาก address bar ทันที เก็บ token ใน memory เท่านั้น; ทั้งสองหน้า `Referrer-Policy: no-referrer`, `Cache-Control: no-store` |
+| `AUTH_PROVIDER=local` หรือไม่ได้ตั้ง redirect | ทั้งสอง endpoint ตอบ 503 `PASSWORD_RESET_UNAVAILABLE` และหน้าเว็บบอกว่ายังไม่เปิดในสภาพแวดล้อมนี้ ไม่อ้างว่าส่งอีเมลแล้ว |
+
+ก่อนเปิดจริง operator ต้องตั้ง `PASSWORD_RESET_REDIRECT_URL=<web origin>/reset-password` และเพิ่ม URL เดียวกันใน Supabase Dashboard → Authentication → URL Configuration → Redirect URLs, ตรวจ email template/sender ของ project และทำ smoke กับ mailbox ทดสอบจริงหนึ่งครั้ง **ยังไม่ได้ทดสอบกับ Supabase project จริงหรือส่งอีเมลจริง** หลักฐานตอนนี้คือ tests ที่ใช้ fake Auth HTTP บน PostgreSQL จริง (`backend/tests/test_password_reset.py`) และ browser tests แบบ mock (`frontend/tests/browser/password-reset.spec.ts`)
+
+---
+
+สถานะเดิม: **Draft / ยังไม่ได้ implement หรือ deploy** — 16 ตุลาคม 2026
+
+เอกสารส่วนนี้เป็นแผนเดิมก่อนตัดสินใจใช้ Supabase Auth เก็บไว้เป็นบันทึกเหตุผล
 
 ## เป้าหมายและสถานะปัจจุบัน
 
