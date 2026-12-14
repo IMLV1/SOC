@@ -12,7 +12,9 @@ from pydantic import Field
 
 from app.http_models import Meta, StrictModel
 
-ExamStatus = Literal["in_progress", "submitted", "needs_review", "passed", "failed", "expired", "reset"]
+ExamStatus = Literal[
+    "in_progress", "submitted", "needs_review", "passed", "failed", "expired", "reset"
+]
 
 
 class LevelProgress(StrictModel):

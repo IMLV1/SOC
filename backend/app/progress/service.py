@@ -146,7 +146,9 @@ def _exam(row: Any) -> ExamHistoryItem:
 
 def _cell(value: object) -> str:
     """Render a CSV cell that spreadsheet apps cannot evaluate as a formula."""
-    rendered = "" if value is None else value.isoformat() if hasattr(value, "isoformat") else str(value)
+    rendered = (
+        "" if value is None else value.isoformat() if hasattr(value, "isoformat") else str(value)
+    )
     if rendered[:1] in {"=", "+", "-", "@", "\t", "\r"}:
         return "'" + rendered
     return rendered
