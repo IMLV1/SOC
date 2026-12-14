@@ -74,7 +74,8 @@ Tests ทั้ง 5 ตัว (`backend/tests/test_exam_grading_fixes.py`) fail
 - `frontend/next-env.d.ts` ที่ commit ไว้ (`bdc087b`) อ้าง `.next/dev/types/*` ซึ่ง `next dev` สร้าง แต่ `npm run build`/`typecheck`
   เขียนกลับเป็น `.next/types/*` ทำให้ working tree สกปรกทุกครั้งที่ build (และ hook auto-commit จะเก็บไฟล์ generated)
   ข้อเสนอ: เอาไฟล์ออกจาก git และเพิ่มใน `.gitignore` ตามคำแนะนำของ Next.js เพราะ `typecheck` รัน `next typegen` สร้างให้อยู่แล้ว
-  **รอยืนยัน** เพราะกระทบทุกคนในทีม
+  **ผู้ใช้ยืนยันแล้ว 14 ธ.ค. 2026:** เอาออกจาก git และเพิ่มใน `.gitignore` (branch `codex/untrack-next-env`)
+  ตรวจบน tree ที่ไม่มีไฟล์: `npm run lint` ผ่าน และ `npm run typecheck` สร้างไฟล์ใหม่ให้เอง
 
 ## ลำดับที่เสนอ
 
