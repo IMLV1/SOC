@@ -448,6 +448,8 @@ Route ซ่อนจาก approved OpenAPI เหมือนกลุ่ม l
 
 DTO เป็น allowlist (`app/progress/models.py`): ข้อสอบมีแค่ status, timestamps และคะแนนรวมล่าสุด**เฉพาะผลที่ finalized** (`passed|failed`) ส่วนสถานะอื่นคืน `score=null` ไม่แสดงเป็น 0 ไม่มี case identity, expected severity/disposition/evidence, criteria feedback, เหตุผลของผู้เรียน หรือ rationale ของ AI (สอดคล้อง D-04) จำนวนสอบผ่านใช้นิยามเดียวกับการปลดล็อก (`PASSED_ATTEMPTS_SQL`) เซลล์ CSV ที่ขึ้นต้นด้วย `= + - @` tab หรือ CR จะถูกเติม `'` นำหน้า กันสเปรดชีตตีความเป็นสูตร
 
+Instructor (draft, ซ่อนจาก OpenAPI เช่นกัน): `GET /api/v1/admin/learners` คืนภาพรวมเฉพาะ Analyst ใน `instructor_assignments` ของผู้เรียก (บทเรียน, ระดับสูงสุดที่ปลดล็อก, จำนวนข้อสอบกำลังทำ/รอตรวจ/ผ่าน/ไม่ผ่าน, กิจกรรมล่าสุด) พร้อม `needs_review_total`; `GET /api/v1/admin/learners/export` เป็น CSV ของข้อมูลเดียวกัน; `GET /api/v1/admin/learners/{learner_id}/progress` คืน summary แบบเดียวกับที่ผู้เรียนเห็น Analyst ได้ 403, ผู้เรียนนอก assignment หรือไม่มีอยู่ได้ 404 เหมือนกัน role Instructor อย่างเดียวไม่ทำให้เห็นบัญชีอื่น และไม่มีเฉลยหรือคำตอบของผู้เรียนใน projection นี้ (อ่านคำตอบหลัง submit ผ่าน `/admin/exam-attempts/*` ที่มี access audit เหมือนเดิม)
+
 
 ## Google login extension (user-approved 2026-10-16)
 
