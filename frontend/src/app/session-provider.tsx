@@ -180,7 +180,9 @@ export default function SessionProvider({
                 onClick={() => setNavOpen(false)}
                 aria-current={pathname === "/account" ? "page" : undefined}
               >
-                {session.user.display_name}
+                <span className="nav-account__name" title={session.user.display_name}>
+                  {session.user.display_name}
+                </span>
               </Link>
               <button onClick={() => void logout()}>ออกจากระบบ</button>
             </>
