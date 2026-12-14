@@ -13,6 +13,7 @@ from app.grading.rubric import FOUNDATIONS_RUBRIC
 from app.learning.access import PASSED_ATTEMPTS_SQL
 from app.progress.models import (
     ExamHistoryItem,
+    LearnerOverview,
     LevelProgress,
     PracticeSummary,
     ProgressSummary,
@@ -221,3 +222,91 @@ def summary_csv(summary: ProgressSummary) -> str:
             )
         )
     return to_csv(SUMMARY_CSV_HEADER, rows)
+
+
+async def is_assigned(session: AsyncSession, instructor_id: UUID, learner_id: UUID) -> bool:
+    return bool(
+        await session.scalar(
+            text("""SELECT 1 FROM app.instructor_assignments
+               WHERE instructor_user_id=:instructor AND analyst_user_id=:learner"""),
+            {"instructor": instructor_id, "learner": learner_id},
+        )
+    )
+
+
+async def learner_overviews(session: AsyncSession, instructor_id: UUID) -> list[LearnerOverview]:
+    """One row per analyst assigned to this Instructor; never other accounts."""
+    rows = (
+        (
+            await session.execute(
+                text("""SELECT u.id AS user_id,u.display_name,
+                (SELECT count(*) FROM app.lessons s JOIN app.learning_levels l ON l.id=s.level_id
+                   WHERE l.enabled AND s.published_at<=now()) AS lessons_total,
+                (SELECT count(*) FROM app.lessons s JOIN app.learning_levels l ON l.id=s.level_id
+                   JOIN app.user_lesson_progress p
+                     ON p.lesson_id=s.id AND p.lesson_version=s.version
+                   WHERE l.enabled AND s.published_at<=now() AND p.user_id=u.id
+                   AND p.completed_at IS NOT NULL) AS lessons_completed,
+                coalesce((SELECT max(l.ordinal) FROM app.learning_levels l WHERE l.enabled AND
+                   (l.ordinal=1 OR EXISTS(SELECT 1 FROM app.level_unlocks x
+                     WHERE x.user_id=u.id AND x.level_id=l.id))),1) AS highest_unlocked_ordinal,
+                count(a.id) FILTER (WHERE a.status='in_progress') AS exams_in_progress,
+                count(a.id) FILTER (WHERE a.status IN ('submitted','needs_review'))
+                   AS exams_awaiting_review,
+                count(a.id) FILTER (WHERE a.status='passed') AS exams_passed,
+                count(a.id) FILTER (WHERE a.status='failed') AS exams_failed,
+                GREATEST(
+                  max(greatest(a.started_at,coalesce(a.submitted_at,a.started_at))),
+                  (SELECT max(p.updated_at) FROM app.user_lesson_progress p WHERE p.user_id=u.id),
+                  (SELECT max(x.created_at) FROM app.practice_answers x
+                     WHERE x.owner_user_id=u.id),
+                  (SELECT max(r.created_at) FROM app.runs r
+                     WHERE r.owner_user_id=u.id AND r.mode='training')
+                ) AS last_activity_at
+                FROM app.instructor_assignments ia
+                JOIN app.users u ON u.id=ia.analyst_user_id
+                LEFT JOIN app.exam_attempts a ON a.owner_user_id=u.id
+                WHERE ia.instructor_user_id=:instructor
+                GROUP BY u.id,u.display_name
+                ORDER BY count(a.id) FILTER (WHERE a.status IN ('submitted','needs_review')) DESC,
+                  u.display_name,u.id"""),
+                {"instructor": instructor_id},
+            )
+        )
+        .mappings()
+        .all()
+    )
+    return [LearnerOverview.model_validate(dict(row)) for row in rows]
+
+
+DASHBOARD_CSV_HEADER = (
+    "display_name",
+    "lessons_completed",
+    "lessons_total",
+    "highest_unlocked_level",
+    "exams_in_progress",
+    "exams_awaiting_review",
+    "exams_passed",
+    "exams_failed",
+    "last_activity_at",
+)
+
+
+def dashboard_csv(learners: Sequence[LearnerOverview]) -> str:
+    return to_csv(
+        DASHBOARD_CSV_HEADER,
+        (
+            (
+                item.display_name,
+                item.lessons_completed,
+                item.lessons_total,
+                item.highest_unlocked_ordinal,
+                item.exams_in_progress,
+                item.exams_awaiting_review,
+                item.exams_passed,
+                item.exams_failed,
+                item.last_activity_at,
+            )
+            for item in learners
+        ),
+    )

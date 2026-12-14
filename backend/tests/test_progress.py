@@ -3,6 +3,7 @@
 import asyncio
 import csv
 import io
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -117,3 +118,65 @@ def test_learner_sees_own_history_without_answer_keys(migrated, monkeypatch) -> 
         {"owner": owner_id},
     )[0]["n"]
     assert count == 2
+
+
+@pytest.mark.integration
+def test_instructor_dashboard_is_assignment_scoped(migrated, monkeypatch) -> None:
+    users, tokens = asyncio.run(prepare_exam(migrated))
+    analyst_id, other_id = users[0], users[1]
+    workflow = _enable_exam_grading(migrated)
+    _configure_app(migrated, monkeypatch, workflow)
+    learner_client, headers = _learner(tokens[0])
+    with learner_client as learner:
+        attempt = _start_and_release(migrated, learner, headers)
+        # Option A path from the grading fixes: an attempt waiting for review.
+        _query(
+            migrated,
+            """INSERT INTO app.quota_ledgers(id,scope_key,user_id,period_start,ai_request_count)
+            VALUES (gen_random_uuid(),:scope,:owner,
+              (clock_timestamp() AT TIME ZONE 'UTC')::date,20)""",
+            {"scope": f"user:{analyst_id}", "owner": analyst_id},
+        )
+        assert _submit_correct(migrated, learner, headers, attempt).status_code == 200
+        # Analysts cannot use Instructor routes.
+        assert learner.get("/api/v1/admin/learners").status_code == 403
+        assert learner.get("/api/v1/admin/learners/export").status_code == 403
+        assert learner.get(f"/api/v1/admin/learners/{analyst_id}/progress").status_code == 403
+
+    instructor_client, _ = _learner(tokens[2])
+    with instructor_client as instructor:
+        dashboard = instructor.get("/api/v1/admin/learners")
+        assert dashboard.status_code == 200, dashboard.text
+        assert dashboard.headers["cache-control"] == "no-store"
+        data = dashboard.json()["data"]
+        assert [item["user_id"] for item in data["learners"]] == [str(analyst_id)]
+        row = data["learners"][0]
+        assert row["exams_awaiting_review"] == 1 == data["needs_review_total"]
+        assert row["lessons_completed"] >= 1 and row["highest_unlocked_ordinal"] == 1
+        assert row["last_activity_at"] is not None
+        assert not (_keys(data) & FORBIDDEN_KEYS)
+
+        detail = instructor.get(f"/api/v1/admin/learners/{analyst_id}/progress")
+        assert detail.status_code == 200, detail.text
+        exam = detail.json()["data"]["exams"][0]
+        assert exam["status"] == "needs_review" and exam["score"] is None
+        assert not (_keys(detail.json()["data"]) & FORBIDDEN_KEYS)
+        # Unassigned learner and unknown id look identical: 404.
+        for learner_id in (other_id, uuid4()):
+            assert (
+                instructor.get(f"/api/v1/admin/learners/{learner_id}/progress").status_code == 404
+            )
+
+        export = instructor.get("/api/v1/admin/learners/export")
+        assert export.status_code == 200
+        assert export.headers["content-type"].startswith("text/csv")
+        rows = list(csv.DictReader(io.StringIO(export.text.lstrip("﻿"))))
+        assert [row["display_name"] for row in rows] == ["exam-analyst"]
+        assert rows[0]["exams_awaiting_review"] == "1"
+
+    # An Instructor with no assignments sees an empty dashboard, not other accounts.
+    unassigned_client, _ = _learner(tokens[3])
+    with unassigned_client as unassigned:
+        empty = unassigned.get("/api/v1/admin/learners").json()["data"]
+        assert empty == {"learners": [], "needs_review_total": 0}
+        assert unassigned.get(f"/api/v1/admin/learners/{analyst_id}/progress").status_code == 404
