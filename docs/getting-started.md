@@ -11,7 +11,7 @@
 | เครื่องมือ | Pin | หลักฐาน |
 |---|---|---|
 | Node.js / npm | 24.20.0 / 11.19.0 | runtime ที่รัน build/smoke จริง; `.node-version`, package engines และ packageManager |
-| Next.js / React / React DOM | 16.4.1 / 19.3.0 / 19.3.0 (patch Next.js ใน `e186bc0`) | npm registry metadata, peer constraints, build จริง |
+| Next.js / React / React DOM | 16.4.6 / 19.3.0 / 19.3.0 (14 ธ.ค. 2026: `next build` ปฏิเสธ 16.4.1 จาก advisories ของ 16.0.0–16.4.4 เช่น GHSA-pc58-hwjq-p385, GHSA-f3mh-rxg3-f5g2) | npm registry metadata, peer constraints, build จริง |
 | TypeScript | 5.9.3 | compiler + typescript-eslint peer range + typecheck จริง |
 | ESLint / typescript-eslint / React Hooks | 10.12.0 / 8.71.2 / 7.1.1 | compatible peer constraints + lint จริง |
 | Python / uv | 3.12.14 / 0.9.5 | runtime จริง; `.python-version`, exact requires-python, uv required-version |
