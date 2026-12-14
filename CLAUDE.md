@@ -23,4 +23,4 @@
 ## CI
 
 - `changes` job (`scripts/ci_changes.py`) ข้าม job ที่ไม่เกี่ยวเฉพาะใน pull request; `ci-gate` ยอมรับ skip เฉพาะที่ `changes` สั่งไว้ ดู `docs/ci-local.md`
-- การ merge หลาย PR ติดกันทำให้ CI ของ commit ก่อนหน้าบน `main` ถูก cancel (concurrency) และ Railway ยกเลิก deploy ของ commit เหล่านั้น commit สุดท้ายยัง deploy ตามปกติ
+- Railway (project `prolific-nourishment`) deploy จาก `main` หลัง CI: merge หลาย PR ติดกันทำให้ CI ของ commit ก่อนหน้าถูก cancel (concurrency) และ deploy ของ commit เหล่านั้นถูกยกเลิก ให้ตรวจ deploy ของ commit สุดท้ายบน Railway จริงก่อนรายงานว่า deploy สำเร็จ
