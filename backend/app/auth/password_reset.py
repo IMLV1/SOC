@@ -14,12 +14,11 @@ import base64
 import json
 import os
 import re
-from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import Field
+from pydantic import Field, field_validator
 from sqlalchemy import text
 
 from app.auth import service as auth
@@ -108,9 +107,7 @@ def _amr_methods(token: str) -> set[str]:
         payload = token.split(".")[1]
         claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
         return {
-            str(item.get("method"))
-            for item in claims.get("amr") or []
-            if isinstance(item, dict)
+            str(item.get("method")) for item in claims.get("amr") or [] if isinstance(item, dict)
         }
     except (IndexError, ValueError, TypeError, AttributeError):
         return set()
@@ -132,9 +129,7 @@ async def confirm_reset(body: ResetConfirmInput, request: Request) -> Response:
         raise auth.AuthError(400, "RESET_LINK_INVALID")
     user = await provider.call("GET", "/user", token=body.access_token)
     providers = {
-        str(item.get("provider"))
-        for item in user.get("identities") or []
-        if isinstance(item, dict)
+        str(item.get("provider")) for item in user.get("identities") or [] if isinstance(item, dict)
     }
     async with auth.database(request).sessions() as session:
         owner = await session.scalar(

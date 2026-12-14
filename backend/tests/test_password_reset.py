@@ -7,15 +7,14 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
 from test_auth import clients as clients
 from test_auth import csrf
 from test_database import sql
 from test_supabase_auth_integration import login
 from test_supabase_auth_integration import supabase as supabase
 
+from app.auth import service as auth
 from app.auth import supabase_provider as provider
-from app.main import app
 
 pytestmark = pytest.mark.integration
 

@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 
 from app.analysis.routes import router as analysis_router
 from app.auth.google_routes import router as google_router
+from app.auth.password_reset import router as password_reset_router
 from app.auth.routes import router as auth_router
 from app.auth.service import AuthError
 from app.db.config import database_url
@@ -59,6 +60,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="SOC API", version="0.1.0", docs_url="/docs", redoc_url=None, lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(google_router)
+app.include_router(password_reset_router)
 app.include_router(demo_router)
 app.include_router(scenario_router)
 app.include_router(run_router)

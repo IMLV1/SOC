@@ -221,7 +221,12 @@ async def rate_limit(request: Request, operation: str, email: str = "") -> None:
     limit = (
         60
         if operation in {"learning_progress", "tutor_write"}
-        else (30 if operation == "csrf" else 10)
+        else 30
+        if operation == "csrf"
+        # Each reset request can send an email: keep it well below login attempts.
+        else 3
+        if operation == "password_reset_request"
+        else 10
     )
     if any(count > limit for count in counts):
         raise AuthError(429, "RATE_LIMITED")
