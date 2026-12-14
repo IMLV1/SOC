@@ -442,6 +442,12 @@ Instructor ที่กำกับอ่านเฉลยได้หลัง
 
 การให้คะแนนเชิงเหตุผลเป็นงาน background ที่ผูก evidence snapshot/rubric/model/knowledge release ที่ตรึงไว้ ไม่รับคะแนนหรือ `passed` จาก client กฎตรวจหลักฐานและ classification ฝั่ง server เป็นตัวคุมผล หาก AI/RAG ล้มเหลวหรือไม่มั่นใจ ให้ `needs_review` และ Instructor พิจารณา ไม่ auto-pass; result ต้องระบุ source ของคำแนะนำ (`deterministic|ai_rag|instructor`) และ citation ที่ตรวจสิทธิ์แล้ว
 
+### ประวัติผู้เรียนและ export (draft, 14 ธ.ค. 2026)
+
+Route ซ่อนจาก approved OpenAPI เหมือนกลุ่ม learning/exam: `GET /api/v1/me/progress` คืนสรุปของผู้ใช้ที่ login เท่านั้น (ระดับ/บทเรียน, จำนวน practice/ข้อเขียน/รอบฝึก และประวัติข้อสอบล่าสุด 100 รายการ) ส่วน `GET /api/v1/me/progress/export` คืนข้อมูลชุดเดียวกันเป็น CSV (`text/csv`, UTF-8 BOM, `Content-Disposition: attachment`) ทั้งสอง route ใช้ `Cache-Control: no-store` และไม่มี path parameter ของผู้ใช้ จึงอ่านได้เฉพาะของตัวเอง
+
+DTO เป็น allowlist (`app/progress/models.py`): ข้อสอบมีแค่ status, timestamps และคะแนนรวมล่าสุด**เฉพาะผลที่ finalized** (`passed|failed`) ส่วนสถานะอื่นคืน `score=null` ไม่แสดงเป็น 0 ไม่มี case identity, expected severity/disposition/evidence, criteria feedback, เหตุผลของผู้เรียน หรือ rationale ของ AI (สอดคล้อง D-04) จำนวนสอบผ่านใช้นิยามเดียวกับการปลดล็อก (`PASSED_ATTEMPTS_SQL`) เซลล์ CSV ที่ขึ้นต้นด้วย `= + - @` tab หรือ CR จะถูกเติม `'` นำหน้า กันสเปรดชีตตีความเป็นสูตร
+
 
 ## Google login extension (user-approved 2026-10-16)
 
