@@ -133,6 +133,13 @@ Rubric, คะแนนผ่าน, evidence completeness, active-attempt/retak
 - สรุปไฟล์ที่แก้ เหตุผล วิธีเปิดทดสอบ ผลตรวจ และข้อจำกัดให้ผู้ใช้; PR อธิบาย final behavior และ validation ไม่สร้าง review/ผู้ร่วมงาน/ประวัติปลอม
 - ก่อน commit ตรวจ diff และ stage เฉพาะไฟล์งาน ห้าม `git add .` จนรวม secrets/untracked ที่ไม่เกี่ยวข้องเข้าไป
 
+## Workflow สำหรับ Claude Code (ผู้ใช้ยืนยัน 14 ธ.ค. 2026)
+
+- ก่อนเริ่มงานที่แก้ไฟล์ ให้สร้าง branch ใหม่จาก `origin/main` เป็น `codex/<ชื่อสั้นของงาน>`; hook `.claude/hooks/require-branch.sh` ปฏิเสธ Edit/Write บน `main`/`master`/detached HEAD
+- Commit ทุกครั้งที่แก้ไฟล์และทุกครั้งที่จบ prompt: hook `.claude/hooks/auto-commit.sh` commit เฉพาะไฟล์ที่แก้ (PostToolUse) และไฟล์ tracked ที่ค้าง (Stop) ไม่ commit ไฟล์ ignored, `.env*`, `.local/` หรือ untracked ที่สร้างผ่าน shell; ไฟล์ใหม่ที่สร้างด้วย shell ต้อง `git add` ระบุ path เอง
+- Hooks ไม่ push และไม่เปิด PR: เมื่องานจบ ตรวจ diff/checks แล้ว push branch และเปิด PR เข้า `main` ไม่ merge เองถ้าผู้ใช้ไม่สั่ง
+- Skills จาก 9arm-skills อยู่ใน `.claude/skills/` ดูที่มาและข้อจำกัดใน `.claude/skills/SOURCE.md`
+
 ## GitHub และ deployment
 
 ดำเนินการ commit/push/PR/merge/deploy ตามขอบเขตที่ผู้ใช้อนุญาตแล้ว ไม่ขอซ้ำเมื่อมีสิทธิ์ชัดเจน แต่การให้แก้โค้ดอย่างเดียวไม่ใช่การอนุญาต publish, ซื้อบริการ หรือเปิด provider เสียเงิน
