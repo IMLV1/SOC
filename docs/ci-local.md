@@ -14,10 +14,15 @@ local commands/config และ [GitHub run](https://github.com/IMLV1/SOC/action
 | backend | frozen uv, Ruff lint/format, mypy, foundation tests, OpenAPI validation/approved schema drift, Python import, Markdown file links, gate regression, actionlint และ Bash syntax |
 | frontend | npm ci, ESLint, typecheck, Next.js standalone build |
 | integration | Compose Linux image build/start, fresh DB migration, real role/transaction tests, HTTP frontend smoke และ worker readiness |
-| ci-gate | ต้องได้รับ success จากทุก job; failure/cancelled/skipped/missing/malformed ถูกปฏิเสธ |
+| changes | `scripts/ci_changes.py` ตัดสินว่า PR ต้องรัน prototype/frontend/integration หรือไม่จากไฟล์ที่เปลี่ยน |
+| ci-gate | ต้องได้รับ success จากทุก job; skipped ผ่านได้เฉพาะเมื่อ `changes` success และ output ของ job นั้นเป็น `false`; failure/cancelled/missing/malformed ถูกปฏิเสธ |
 
-ทุก PR และ push main รันทั้งหมด รวม docs-only; มี merge_group และ manual dispatch
-ตรวจ remote default branch แล้วเป็น main ไม่ใช้ path filters, continue-on-error หรือ pull_request_target
+**อัปเดต 14 ธ.ค. 2026 (ผู้ใช้ขอให้ไม่รัน check ที่ไม่เกี่ยว):** เฉพาะ `pull_request` ที่ข้าม job ที่ไม่เกี่ยว
+push main, merge_group และ manual dispatch รันทุก job เสมอ; backend รันทุก PR เพราะตรวจ links/contract/scripts
+แก้ `.github/`, `scripts/ci*`, `.node-version`, `.python-version` หรือไฟล์นอกพื้นที่ที่รู้จัก → รันทุก job (fail closed)
+เอกสาร/`.claude/` อย่างเดียวรันแค่ changes + backend + gate; prototype/ → prototype; frontend/ → frontend + integration;
+backend/, infra/, compose*.yaml, `scripts/init-local.py` → integration. รายละเอียดอยู่ใน `scripts/ci_changes.py` และ tests ใน `scripts/tests/test_ci.py`
+ตรวจ remote default branch แล้วเป็น main ไม่ใช้ continue-on-error หรือ pull_request_target
 ci-gate มี always() และ needs ครบทุก job; tests ตรวจว่าเพิ่ม job แล้วต้องเพิ่ม gate dependency ด้วย
 หากยกเลิกทั้ง workflow จน gate เริ่มไม่ได้ ผล cancelled/pending ต้องยัง block merge เมื่อ required check ตั้งถูกต้อง
 
