@@ -11,7 +11,7 @@
 | เครื่องมือ | Pin | หลักฐาน |
 |---|---|---|
 | Node.js / npm | 24.20.0 / 11.19.0 | runtime ที่รัน build/smoke จริง; `.node-version`, package engines และ packageManager |
-| Next.js / React / React DOM | 16.4.0 / 19.3.0 / 19.3.0 | npm registry metadata, peer constraints, build จริง |
+| Next.js / React / React DOM | 16.4.1 / 19.3.0 / 19.3.0 (patch Next.js ใน `e186bc0`) | npm registry metadata, peer constraints, build จริง |
 | TypeScript | 5.9.3 | compiler + typescript-eslint peer range + typecheck จริง |
 | ESLint / typescript-eslint / React Hooks | 10.12.0 / 8.71.2 / 7.1.1 | compatible peer constraints + lint จริง |
 | Python / uv | 3.12.14 / 0.9.5 | runtime จริง; `.python-version`, exact requires-python, uv required-version |
@@ -57,6 +57,27 @@ uv sync --frozen
 Python launcher ใน Windows ที่ชี้ WindowsApps อาจเป็น alias ที่ไม่มี interpreter
 ให้ติดตั้ง/เลือก Python 3.12.14 จริง และใช้ `uv sync --frozen --python <path-to-python.exe>`
 อย่าใส่ absolute path ของเครื่องผู้พัฒนาคนอื่นลง repository
+
+### macOS (Apple Silicon) ด้วย Homebrew — ตรวจ 14 ธ.ค. 2026
+
+Homebrew ให้ Node/uv รุ่นใหม่กว่า pin และ `engine-strict=true` กับ uv `required-version` จะปฏิเสธ
+จึงติดตั้งรุ่นตาม pin แยก และใช้ colima แทน Docker Desktop (ไม่ต้องใช้ license ของ Docker Desktop):
+
+```bash
+brew install fnm colima docker docker-compose
+fnm install 24.20.0 && eval "$(fnm env --use-on-cd)" && npm install --global npm@11.19.0
+uv tool install uv==0.9.5            # ได้ ~/.local/bin/uv ให้เพิ่ม ~/.local/bin ใน PATH
+# uv 0.9.5 ไม่มีรายการดาวน์โหลด CPython 3.12.14 จึงใช้ uv รุ่นใหม่ติดตั้ง interpreter
+# นอกโฟลเดอร์ repo (กัน required-version) แล้ว uv 0.9.5 จะพบ managed interpreter เอง
+(cd /tmp && uvx --from 'uv>=0.13' uv python install 3.12.14)
+mkdir -p ~/.docker   # แล้วเพิ่ม "cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"] ใน ~/.docker/config.json
+colima start --cpu 4 --memory 6 --disk 40
+python3 scripts/init-local.py
+(cd backend && uv sync --frozen) && (cd frontend && npm ci)
+```
+
+ใส่ `export PATH="$HOME/.local/bin:$PATH"` และ `eval "$(fnm env --use-on-cd --shell zsh)"` ใน `~/.zshrc`
+เพื่อให้ terminal ใหม่ใช้ pin เดียวกัน; fnm อ่าน `.node-version` ของ repo เมื่อ `cd` เข้ามา
 backend `.env.example` ระบุ DB_HOST/PORT/NAME และ DB_PASSWORD_FILE สำหรับ shell configuration
 ไม่ได้ auto-load .env; Compose ส่ง environment/secrets ให้โดยตรง ไม่มี default password/provider key
 
