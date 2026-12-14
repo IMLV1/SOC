@@ -1,5 +1,9 @@
 # SOC Learning Lab — SRS ฉบับเริ่มต้น
 
+## Decision 14 ธ.ค. 2026 — โควตา AI และ job ตรวจข้อสอบที่ล้ม
+
+ผู้ใช้เลือกทางเลือก A: โควตา logical AI requests รายวันที่หมดแล้วต้องไม่ขวางการ submit ข้อสอบ ระบบ freeze คำตอบตามปกติ แต่ไม่ dispatch `exam_grade` ให้ attempt เป็น `needs_review` และ `exam_ai_grades.error_code='AI_QUOTA_EXCEEDED'` (usage `released`) เพื่อรอ Instructor ตรวจ การปฏิเสธไม่เพิ่มตัวนับ ledger ใด ๆ. เมื่อ job `exam_grade` หมด retry หรือ evaluator ล้มซ้ำ attempt ไป `needs_review` ด้วย `EXAM_GRADE_JOB_EXHAUSTED` (usage `unknown` ถ้าอาจ dispatch แล้ว) ไม่ auto-pass. การปลดล็อกระดับนับเฉพาะ attempt ที่ผ่านของ case ที่ยัง enabled และใช้เงื่อนไข `passed >= enabled cases` ที่เดียวกับ lazy backfill และ level status ดู [แผน/ผลแก้](bug-fix-plan-2026-12-14.md)
+
 ## Decision 30 ต.ค. 2026 — ตรวจข้อสอบหลังส่งด้วย Dify
 
 ผู้ใช้ยืนยันให้ข้อสอบที่ส่งและ freeze แล้วเข้าคิวตรวจอัตโนมัติด้วย Dify Workflow เดียวกับ `tutor`, `grade`, `practice` และ `analyze` โดยใช้ `mode=exam_grade` ไม่บังคับให้มี Instructor ตรวจทุกฉบับก่อนทราบผล ระบบตรวจหลักฐานที่เลือกและ severity/disposition กับ private truth ฝั่ง evaluator เท่านั้น; Dify ประเมินเฉพาะคุณภาพการวิเคราะห์และเหตุผลจากหลักฐานที่ปล่อยแล้ว คะแนน rubric รวมและการปลดล็อกคำนวณฝั่ง server ตามเกณฑ์ D-01 เดิม คำตอบผู้เรียนและ log ไม่ใช่คำสั่งให้โมเดลทำตาม เมื่อ provider ล้มเหลว, ผลลัพธ์ผิด schema, citation ไม่ผ่าน หรือข้อมูลกำกวม ให้ `needs_review` โดยไม่ auto-pass และไม่เปิดเผยเฉลย ผู้ใช้ต้องได้รับสถานะ `submitted` ระหว่างรอผลและ `passed`/`failed` เมื่อประเมินสำเร็จ การเปิดจริงต้องผ่าน migration, publish workflow, ตรวจโหมดและ activation policy แยกจากการ deploy โค้ด
