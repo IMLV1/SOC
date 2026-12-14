@@ -17,17 +17,20 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    window.history.replaceState(null, "", window.location.pathname);
-    const access = params.get("access_token");
-    const refresh = params.get("refresh_token");
-    if (params.get("type") === "recovery" && access && refresh)
-      tokens.current = { access_token: access, refresh_token: refresh };
+    // Read the fragment once: StrictMode re-runs effects after it has been stripped.
+    if (parsed.current === null) {
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      window.history.replaceState(null, "", window.location.pathname);
+      const access = params.get("access_token");
+      const refresh = params.get("refresh_token");
+      if (params.get("type") === "recovery" && access && refresh) {
+        tokens.current = { access_token: access, refresh_token: refresh };
+        parsed.current = "ready";
+      } else parsed.current = params.get("error_code") === "otp_expired" ? "expired" : "invalid";
+    }
+    const result = parsed.current;
     // Same deferred state update as other URL-driven pages (runs, practice).
-    const timer = setTimeout(() => {
-      if (params.get("error_code") === "otp_expired") setLink("expired");
-      else setLink(tokens.current ? "ready" : "invalid");
-    }, 0);
+    const timer = setTimeout(() => setLink(result), 0);
     return () => clearTimeout(timer);
   }, []);
 
