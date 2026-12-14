@@ -46,7 +46,11 @@ docker compose exec -T evaluator python -m app.evaluation --check
 # browser E2E assigns each newly registered learner through the operator CLI.
 export SOC_TEST_INSTRUCTOR_EMAIL="soc-ci-instructor@example.test"
 export SOC_TEST_INSTRUCTOR_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
-soc_ci_instructor_password_file="$(mktemp)"
+# Keep the file inside the ignored repo-local .local/ directory: Docker VMs such as
+# colima or Docker Desktop on macOS share the home directory but not $TMPDIR, so a
+# mktemp path there is bind-mounted as an empty directory and provisioning fails.
+mkdir -p .local
+soc_ci_instructor_password_file="$(mktemp "$PWD/.local/ci-instructor-password.XXXXXX")"
 printf '%s' "$SOC_TEST_INSTRUCTOR_PASSWORD" > "$soc_ci_instructor_password_file"
 instructor_result="$(docker compose run --rm -T --no-deps \
   --user "$(id -u):$(id -g)" \
