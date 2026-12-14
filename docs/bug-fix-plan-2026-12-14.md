@@ -1,7 +1,16 @@
 # แผนแก้ bug จากการตรวจโค้ด — 14 ธ.ค. 2026
 
 ตรวจบน branch `codex/infra-bug-plan` (ฐาน `main` ที่ `b33b0d8` + PR #25) เป็นการอ่านโค้ดและรัน checks ในเครื่อง
-**ยังไม่ได้แก้โค้ดแอป** เอกสารนี้เป็นแผนให้ทีมตัดสินใจลำดับงาน ไม่ใช่หลักฐานว่าแก้แล้ว
+**อัปเดต 14 ธ.ค. 2026:** BUG-1–3 แก้แล้วบน branch `codex/exam-grading-fixes` (ผู้ใช้เลือกทางเลือก A ของ BUG-2)
+
+| Bug | แก้ที่ | Regression test |
+|---|---|---|
+| BUG-1 | `evaluation/__main__.py` จับ exception แล้ว `settle` job; `grading/exam_ai.py::fail_exhausted_exam_grades` ย้าย attempt ที่ job หมด retry ไป `needs_review` + audit | `test_evaluator_survives_handler_failure_and_retries_job`, `test_exhausted_grading_job_moves_attempt_to_needs_review[running_exhausted,failed_by_worker]` |
+| BUG-2 | `tutor/quota.py::try_reserve_logical_request` ตรวจโควตาก่อนเพิ่ม ledger; `exams/routes.py` submit คืน `needs_review` + `AI_QUOTA_EXCEEDED` | `test_exhausted_ai_quota_still_freezes_exam_answer_for_review` |
+| BUG-3 | `learning/access.py::grant_next_level_if_earned` (`>=`, นับเฉพาะ case ที่ enabled) ใช้ทั้ง AI grading และ Instructor review; lazy backfill ใช้นิยามเดียวกัน | `test_next_level_unlocks_when_passes_exceed_shrunken_case_bank` |
+
+Tests ทั้ง 5 ตัว (`backend/tests/test_exam_grading_fixes.py`) fail บนโค้ดก่อนแก้และผ่านหลังแก้ บน PostgreSQL 17.11 ที่ทิ้งได้
+ส่วนด้านล่างคือแผนเดิม เก็บไว้เป็นบันทึกเหตุผล
 
 ## ผลตรวจที่ใช้ประกอบ
 

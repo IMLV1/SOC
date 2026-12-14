@@ -14,6 +14,7 @@ from app.grading.rubric import FOUNDATIONS_RUBRIC, score_rubric
 from app.http_models import StrictModel
 from app.knowledge.dify_client import DifyConfig, DifyUnavailable
 from app.knowledge.dify_workflow import run_workflow
+from app.learning.access import grant_next_level_if_earned
 from app.tutor.service import answer_without_reasoning, redact_question
 from app.worker.fencing import LeaseLost, lock_domain, require_lease
 
@@ -401,38 +402,9 @@ async def process_exam_grade(database: Database, job: dict[str, Any]) -> None:
             {"id": attempt_id, "tokens": reply.total_tokens},
         )
         if grade.status == "passed":
-            cases = await session.scalar(
-                text("""SELECT count(*) FROM app.exam_cases
-              WHERE level_id=:level AND enabled"""),
-                {"level": attempt["level_id"]},
+            await grant_next_level_if_earned(
+                session, attempt["owner_user_id"], attempt["level_id"], grade_id
             )
-            passed_attempts = await session.scalar(
-                text("""SELECT count(DISTINCT a.id)
-              FROM app.exam_attempts a JOIN app.grading_revisions g ON g.attempt_id=a.id
-              WHERE a.owner_user_id=:owner AND a.level_id=:level AND a.status='passed'
-                AND g.status='passed'
-              AND g.revision=(SELECT max(g2.revision) FROM app.grading_revisions g2
-                WHERE g2.attempt_id=a.id)"""),
-                {"owner": attempt["owner_user_id"], "level": attempt["level_id"]},
-            )
-            if cases and cases == passed_attempts:
-                next_level = await session.scalar(
-                    text("""SELECT id FROM app.learning_levels
-                  WHERE ordinal=(SELECT ordinal+1 FROM app.learning_levels WHERE id=:level)
-                  AND enabled ORDER BY version DESC LIMIT 1"""),
-                    {"level": attempt["level_id"]},
-                )
-                if next_level:
-                    await session.execute(
-                        text("""INSERT INTO app.level_unlocks
-                      (user_id,level_id,earned_from_revision_id) VALUES (:owner,:level,:revision)
-                      ON CONFLICT(user_id,level_id) DO NOTHING"""),
-                        {
-                            "owner": attempt["owner_user_id"],
-                            "level": next_level,
-                            "revision": grade_id,
-                        },
-                    )
         await session.execute(
             text("""INSERT INTO app.audit_logs
           (id,actor_user_id,actor_role,action,entity_type,entity_id,reason)
@@ -440,3 +412,77 @@ async def process_exam_grade(database: Database, job: dict[str, Any]) -> None:
             {"id": uuid4(), "attempt": attempt_id, "reason": grade.status},
         )
         await require_lease(session, job)
+
+
+EXHAUSTED_GRADE_CANDIDATES = """SELECT j.id AS job_id,j.run_id,a.id AS attempt_id
+    FROM app.jobs j
+    JOIN app.exam_attempts a ON a.id=CAST(j.payload->>'attempt_id' AS uuid)
+    JOIN app.exam_ai_grades g ON g.attempt_id=a.id
+    WHERE j.type='exam_grade' AND a.status='submitted' AND g.status IN ('queued','running')
+      AND (j.status='failed' OR (j.status='running' AND j.attempts>=3
+           AND j.lease_expires_at<=clock_timestamp()))
+    ORDER BY j.id LIMIT 20"""
+
+
+async def fail_exhausted_exam_grades(database: Database) -> int:
+    """Move attempts whose grading job can no longer run to ``needs_review``.
+
+    A job that crashed its handler on every lease (or was swept by the worker as
+    LEASE_EXHAUSTED) would otherwise leave the attempt ``submitted`` forever, which
+    counts as an active exam and locks the learner out. Never auto-pass: the learner
+    waits for an Instructor, and usage stays ``unknown`` if a call may have been sent.
+    """
+    async with database.sessions() as session:
+        candidates = (await session.execute(text(EXHAUSTED_GRADE_CANDIDATES))).mappings().all()
+    recovered = 0
+    for candidate in candidates:
+        async with database.sessions() as session, session.begin():
+            # Same order as process_exam_grade: run -> job -> grade -> attempt.
+            await session.execute(
+                text("SELECT id FROM app.runs WHERE id=:run FOR UPDATE"),
+                {"run": candidate["run_id"]},
+            )
+            job = await session.scalar(
+                text("""SELECT id FROM app.jobs WHERE id=:id AND type='exam_grade'
+                  AND (status='failed' OR (status='running' AND attempts>=3
+                       AND lease_expires_at<=clock_timestamp())) FOR UPDATE"""),
+                {"id": candidate["job_id"]},
+            )
+            grade = await session.scalar(
+                text("""SELECT attempt_id FROM app.exam_ai_grades WHERE attempt_id=:attempt
+                  AND status IN ('queued','running') FOR UPDATE"""),
+                {"attempt": candidate["attempt_id"]},
+            )
+            if job is None or grade is None:
+                continue
+            await session.execute(
+                text("""UPDATE app.jobs SET status='failed',
+                  last_error=coalesce(last_error,'LEASE_EXHAUSTED'),locked_by=NULL,
+                  lease_token=NULL,lease_expires_at=NULL,
+                  finished_at=coalesce(finished_at,clock_timestamp())
+                  WHERE id=:id AND status='running'"""),
+                {"id": job},
+            )
+            await session.execute(
+                text("""UPDATE app.exam_ai_grades SET status='needs_review',
+                  error_code='EXAM_GRADE_JOB_EXHAUSTED',
+                  usage_status=CASE WHEN dispatch_started_at IS NULL THEN 'released'
+                    ELSE 'unknown' END,
+                  finished_at=clock_timestamp() WHERE attempt_id=:attempt"""),
+                {"attempt": candidate["attempt_id"]},
+            )
+            changed = await session.scalar(
+                text("""UPDATE app.exam_attempts SET status='needs_review',version=version+1
+                  WHERE id=:attempt AND status='submitted' RETURNING id"""),
+                {"attempt": candidate["attempt_id"]},
+            )
+            if changed is not None:
+                await session.execute(
+                    text("""INSERT INTO app.audit_logs
+                      (id,actor_user_id,actor_role,action,entity_type,entity_id,reason)
+                      VALUES (:id,NULL,'system','exam.ai_grade','exam_attempt',:attempt,
+                              'EXAM_GRADE_JOB_EXHAUSTED')"""),
+                    {"id": uuid4(), "attempt": candidate["attempt_id"]},
+                )
+                recovered += 1
+    return recovered

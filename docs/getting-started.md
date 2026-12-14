@@ -64,7 +64,8 @@ Homebrew ให้ Node/uv รุ่นใหม่กว่า pin และ `e
 จึงติดตั้งรุ่นตาม pin แยก และใช้ colima แทน Docker Desktop (ไม่ต้องใช้ license ของ Docker Desktop):
 
 ```bash
-brew install fnm colima docker docker-compose
+# docker-buildx จำเป็น: legacy builder build worker/evaluator ที่ใช้ image soc-worker:local พร้อมกันแล้วชนกัน
+brew install fnm colima docker docker-compose docker-buildx
 fnm install 24.20.0 && eval "$(fnm env --use-on-cd)" && npm install --global npm@11.19.0
 uv tool install uv==0.9.5            # ได้ ~/.local/bin/uv ให้เพิ่ม ~/.local/bin ใน PATH
 # uv 0.9.5 ไม่มีรายการดาวน์โหลด CPython 3.12.14 จึงใช้ uv รุ่นใหม่ติดตั้ง interpreter

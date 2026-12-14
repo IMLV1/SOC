@@ -429,7 +429,7 @@ Retry เดิมคง question, evidence และ retrieval snapshot (หา
 | POST | `/levels/{level_id}/attempts` | 201 attempt + run_id ของ exam case ที่ server เลือก/อนุญาต; ตรวจ lesson, level, quota และหนึ่ง active exam ต่อบัญชี; ใช้ Idempotency-Key |
 | GET | `/exam/attempts/latest/result` | ผล finalized ล่าสุดของเจ้าของ session (`passed|failed|expired`) สำหรับกู้หน้าจอหลัง refresh; 404 เมื่อยังไม่มีผล; ไม่ส่งเฉลย |
 | GET | `/attempts/{attempt_id}` | 200 เฉพาะเจ้าของ; Instructor กำกับใช้ admin route หลัง submit; ไม่มี full answer key ทุกสถานะ |
-| POST | `/attempts/{attempt_id}/submit` | `expected_version`, evidence_event_ids, severity, disposition, reason; 202 grading pending หรือ 200 result ที่เสร็จแล้ว; freeze คำตอบทันทีและใช้ Idempotency-Key |
+| POST | `/attempts/{attempt_id}/submit` | `expected_version`, evidence_event_ids, severity, disposition, reason; 202 grading pending หรือ 200 result ที่เสร็จแล้ว; freeze คำตอบทันทีและใช้ Idempotency-Key; โควตา AI รายวันหมดไม่ทำให้ submit ล้ม แต่คืน `needs_review` และบันทึก `AI_QUOTA_EXCEEDED` โดยไม่เรียก Dify (14 ธ.ค. 2026) |
 | GET | `/attempts/{attempt_id}/result` | ก่อน submit คืน 409 RESULT_LOCKED; หลัง submit คืน pending/passed/failed/needs_review และ rubric รายข้อพร้อม evidence/knowledge citations ที่เปิดเผยได้ |
 | GET | `/admin/attempts/{attempt_id}` | Instructor ใน assignment scope อ่าน submission/grading หลัง submit พร้อม access audit |
 | POST | `/admin/attempts/{attempt_id}/review` | rubric revision, decision=pass/fail/needs_review, reason, expected_version; audit และ unlock update ใน transaction เดียว |
