@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,9 +26,7 @@ def _jwt(methods: list[str]) -> str:
     def part(value: dict) -> str:
         return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
-    return ".".join(
-        [part({"alg": "none"}), part({"amr": [{"method": m} for m in methods]}), "sig"]
-    )
+    return ".".join([part({"alg": "none"}), part({"amr": [{"method": m} for m in methods]}), "sig"])
 
 
 @pytest.fixture
@@ -42,6 +41,8 @@ def reset(supabase, monkeypatch):
         state["calls"].append((method, path, kwargs.get("payload")))
         if method == "GET" and path == "/user":
             return {"identities": [{"provider": name} for name in state["providers"]]}
+        if path.startswith("/token"):
+            return {"access_token": "test-access", "refresh_token": "test-refresh"}
         return {}
 
     monkeypatch.setattr(provider, "call", call)
