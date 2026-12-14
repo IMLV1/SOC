@@ -11,6 +11,7 @@ export default function ResetPasswordPage() {
   // Tokens live only in memory; the fragment is removed from the address bar at once
   // so it never reaches history, Referer headers, screenshots or server logs.
   const tokens = useRef<Tokens | null>(null);
+  const parsed = useRef<Exclude<LinkState, "checking"> | null>(null);
   const [link, setLink] = useState<LinkState>("checking");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
