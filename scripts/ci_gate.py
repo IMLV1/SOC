@@ -1,20 +1,37 @@
-"""Fail closed for failed, cancelled, skipped, absent or malformed required job results."""
+"""Fail closed for failed, cancelled, unexplained-skipped, absent or malformed job results.
+
+A required job may be ``skipped`` only when the ``changes`` job itself succeeded and
+its output for that job is exactly ``"false"`` (see scripts/ci_changes.py).
+"""
 
 import json
 import os
 import sys
 
+DECIDER = "changes"
+
 
 def passes(results: object, required: list[str]) -> bool:
-    return (
-        bool(required)
-        and isinstance(results, dict)
-        and set(results) == set(required)
-        and all(
-            isinstance(results[job], dict) and results[job].get("result") == "success"
-            for job in required
-        )
-    )
+    if not required or not isinstance(results, dict) or set(results) != set(required):
+        return False
+    if not all(isinstance(results[job], dict) for job in required):
+        return False
+    decider = results.get(DECIDER)
+    outputs: object = {}
+    if decider is not None:
+        if decider.get("result") != "success":
+            return False
+        outputs = decider.get("outputs") or {}
+        if not isinstance(outputs, dict):
+            return False
+    for job in required:
+        result = results[job].get("result")
+        if result == "success":
+            continue
+        if result == "skipped" and job != DECIDER and outputs.get(job) == "false":
+            continue
+        return False
+    return True
 
 
 def main() -> int:
