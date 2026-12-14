@@ -150,12 +150,10 @@ def test_confirm_refuses_without_changing_anything(reset, case, methods, provide
 
 
 def test_confirm_rejects_unmapped_subject_and_bad_password(reset, monkeypatch):
-    client, _, state, original_verify = reset
+    client, _, state, _ = reset
 
     async def stranger(tokens):
-        identity = await original_verify(tokens) if False else None  # noqa: F841
-        from uuid import uuid4
-
+        # A valid Supabase user that has no SOC account mapping.
         return provider.Identity(uuid4(), uuid4(), "x@example.test", "X", 9999999999)
 
     monkeypatch.setattr(provider, "verify", stranger)
