@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import json
 import signal
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import text
@@ -12,11 +13,14 @@ from app.db.config import database_url
 from app.db.health import check_database
 from app.db.session import Database
 from app.evaluation.worker import finalize
-from app.grading.exam_ai import process_exam_grade
+from app.grading.exam_ai import fail_exhausted_exam_grades, process_exam_grade
 from app.worker.fencing import lock_domain, require_lease
+from app.worker.jobs import settle
 
 
 async def process_one(database: Database, worker_id: str) -> bool:
+    # Separate short transactions before claiming, like the runner's recovery step.
+    await fail_exhausted_exam_grades(database)
     async with database.sessions() as session, session.begin():
         row = (
             (
@@ -48,6 +52,18 @@ async def process_one(database: Database, worker_id: str) -> bool:
         )
         claimed = dict(job)
 
+    # A handler failure must settle (retry or fail) this job only; it must never
+    # stop the evaluator, which also finalizes every other learner's runs.
+    try:
+        await _dispatch(database, claimed)
+    except Exception as exc:
+        await settle(database, claimed, type(exc).__name__)
+        if claimed["type"] == "exam_grade":
+            await fail_exhausted_exam_grades(database)
+    return True
+
+
+async def _dispatch(database: Database, claimed: dict[str, Any]) -> None:
     if claimed["type"] == "exam_grade":
         await process_exam_grade(database, claimed)
         async with database.sessions() as session, session.begin():
@@ -58,12 +74,12 @@ async def process_one(database: Database, worker_id: str) -> bool:
                 WHERE id=:id AND lease_token=:token"""),
                 {"id": claimed["id"], "token": claimed["lease_token"]},
             )
-        return True
+        return
 
     async with database.sessions() as session, session.begin():
         # Domain lock precedes job-row lock to preserve run -> job lock ordering.
         if not await lock_domain(session, claimed):
-            return True
+            return
         await finalize(session, claimed["run_id"])
         await require_lease(session, claimed)
         await session.execute(
@@ -72,7 +88,6 @@ async def process_one(database: Database, worker_id: str) -> bool:
             WHERE id=:id AND lease_token=:token"""),
             {"id": claimed["id"], "token": claimed["lease_token"]},
         )
-    return True
 
 
 async def run(check: bool) -> int:

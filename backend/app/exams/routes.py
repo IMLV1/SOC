@@ -32,11 +32,11 @@ from app.grading.exam_policy import (
 )
 from app.grading.rubric import FOUNDATIONS_RUBRIC, score_rubric
 from app.http_models import ErrorEnvelope, Meta
-from app.learning.access import require_level
+from app.learning.access import grant_next_level_if_earned, require_level
 from app.learning.catalog import LEVEL_ID
 from app.runs.service import effective_ms, server_time, start_run
 from app.scenarios.models import ScenarioView, TrainingSelection
-from app.tutor.quota import reserve_logical_request
+from app.tutor.quota import try_reserve_logical_request
 
 router = APIRouter(
     prefix="/api/v1",
@@ -646,7 +646,7 @@ async def submit_attempt(
                 text("""INSERT INTO app.exam_ai_grades
                   (attempt_id,owner_user_id,policy_version,workflow_id,corpus_revision,
                    reserved_usd,status,error_code,usage_status,finished_at)
-                  VALUES (:attempt,:owner,:version,:workflow,:corpus,0,'needs_review',
+                  VALUES (:attempt,:owner,:version,:workflow,:corpus,:cost,'needs_review',
                    'AI_QUOTA_EXCEEDED','released',:now)"""),
                 {
                     "attempt": attempt_id,
@@ -654,6 +654,8 @@ async def submit_attempt(
                     "version": policy["version"],
                     "workflow": policy["workflow_id"],
                     "corpus": policy["corpus_revision"],
+                    # Bound recorded for audit only; usage 'released' means nothing was spent.
+                    "cost": policy["exam_grade_call_bound_usd"],
                     "now": now,
                 },
             )
@@ -939,42 +941,7 @@ async def review_attempt(attempt_id: UUID, body: ReviewInput, request: Request) 
             {"status": grade.status, "finalized": finalized, "attempt": attempt_id},
         )
         if grade.status == "passed":
-            cases = int(
-                await session.scalar(
-                    text("SELECT count(*) FROM app.exam_cases WHERE level_id=:level AND enabled"),
-                    {"level": attempt["level_id"]},
-                )
-                or 0
-            )
-            passed_attempts = int(
-                await session.scalar(
-                    text("""SELECT count(DISTINCT a.id) FROM app.exam_attempts a
-                       JOIN app.grading_revisions g ON g.attempt_id=a.id
-                       WHERE a.owner_user_id=:owner AND a.level_id=:level AND a.status='passed'
-                         AND g.status='passed'
-                         AND g.revision=(SELECT max(g2.revision) FROM app.grading_revisions g2
-                           WHERE g2.attempt_id=a.id)"""),
-                    {"owner": owner, "level": attempt["level_id"]},
-                )
-                or 0
-            )
-            if cases > 0 and cases == passed_attempts:
-                next_level = (
-                    await session.execute(
-                        text("""SELECT id FROM app.learning_levels
-                           WHERE ordinal=(SELECT ordinal+1 FROM app.learning_levels WHERE id=:level)
-                             AND enabled ORDER BY version DESC LIMIT 1"""),
-                        {"level": attempt["level_id"]},
-                    )
-                ).scalar_one_or_none()
-                if next_level is not None:
-                    await session.execute(
-                        text("""INSERT INTO app.level_unlocks
-                           (user_id,level_id,earned_from_revision_id)
-                           VALUES (:owner,:level,:revision)
-                           ON CONFLICT(user_id,level_id) DO NOTHING"""),
-                        {"owner": owner, "level": next_level, "revision": grade_id},
-                    )
+            await grant_next_level_if_earned(session, owner, attempt["level_id"], grade_id)
         await session.execute(
             text("""INSERT INTO app.audit_logs
                (id,actor_user_id,actor_role,action,entity_type,entity_id,reason,request_id)

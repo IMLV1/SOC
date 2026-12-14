@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import service as auth
 
-
 # One definition of "passed attempts" shared by unlock, lazy backfill and the
 # learner's level status (app/learning/routes.py): latest revision passed, and
 # only attempts on cases still enabled in the bank. Bind :user and :level.
