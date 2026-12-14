@@ -1,7 +1,7 @@
 # ที่มาของ skills ในโฟลเดอร์นี้
 
 คัดลอกจาก <https://github.com/thananon/9arm-skills> commit `a1fc303b274ed06c32d405ba5a6db00ded6e5663`
-(bucket `engineering/` และ `productivity/` ตาม `.claude-plugin/plugin.json` ของต้นทาง) โดยไม่แก้เนื้อหา
+(bucket `engineering/` และ `productivity/` ตาม `.claude-plugin/plugin.json` ของต้นทาง) แก้เฉพาะ relative link ใน `post-mortem` ให้ตรงโครงสร้างแบน (`../management-talk/SKILL.md`)
 
 | Skill | ใช้เมื่อ | หมายเหตุใน repo นี้ |
 |---|---|---|
