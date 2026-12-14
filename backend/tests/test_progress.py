@@ -3,7 +3,6 @@
 import asyncio
 import csv
 import io
-from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -47,9 +46,9 @@ def test_csv_cells_cannot_become_spreadsheet_formulas() -> None:
         assert _cell(raw).startswith("'")
     assert _cell("ระดับเริ่มต้น") == "ระดับเริ่มต้น"
     assert _cell(None) == ""
-    rendered = to_csv(["a"], [["=HYPERLINK(\"x\")"]])
+    rendered = to_csv(["a"], [['=HYPERLINK("x")']])
     assert rendered.startswith("﻿")
-    assert list(csv.reader(io.StringIO(rendered.lstrip("﻿"))))[1] == ["'=HYPERLINK(\"x\")"]
+    assert list(csv.reader(io.StringIO(rendered.lstrip("﻿"))))[1] == ['\'=HYPERLINK("x")']
 
 
 @pytest.mark.integration
@@ -118,4 +117,3 @@ def test_learner_sees_own_history_without_answer_keys(migrated, monkeypatch) -> 
         {"owner": owner_id},
     )[0]["n"]
     assert count == 2
-    assert uuid4()  # keep uuid import meaningful for future fixtures
