@@ -5,6 +5,8 @@ always run every job. ``ci_gate.py`` accepts a skipped job only when this script
 output for that job is exactly ``false``.
 """
 
+from __future__ import annotations
+
 import os
 import subprocess
 import sys
