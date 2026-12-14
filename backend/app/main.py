@@ -35,6 +35,7 @@ from app.investigation.routes import router as ticket_router
 from app.knowledge.routes import router as rag_router
 from app.learning.practice_routes import router as practice_router
 from app.learning.routes import router as learning_router
+from app.progress.routes import router as progress_router
 from app.request_limits import ApiBodyLimit
 from app.runs.routes import router as run_router
 from app.scenarios.routes import router as scenario_router
@@ -71,6 +72,7 @@ app.include_router(practice_router)
 app.include_router(written_ai_router)
 app.include_router(tutor_router)
 app.include_router(exam_router)
+app.include_router(progress_router)
 app.include_router(evaluation_router)
 app.include_router(instructor_evaluation_router)
 

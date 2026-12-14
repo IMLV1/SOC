@@ -2222,6 +2222,17 @@ input[type="checkbox"] {
     font-size: 0.77rem;
   }
 
+  /* Long account names must not push the signed-in menu past the viewport before
+     the 900px toggle; the full name stays in the link text and title. */
+  .nav-account__name {
+    display: inline-block;
+    max-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
   .hero-grid {
     grid-template-columns: minmax(0, 0.9fr) minmax(390px, 1.1fr);
     gap: 40px;
@@ -3099,4 +3110,36 @@ pre {
   .learning-pillar {
     min-height: 0;
   }
+}
+
+/* Progress history tables: scroll inside the card instead of widening the page. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.history-table {
+  border-collapse: collapse;
+  min-width: 32rem;
+  width: 100%;
+}
+
+.history-table th,
+.history-table td {
+  border-bottom: 1px solid var(--line, #d8dee8);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.sr-only {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
