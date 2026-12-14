@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import InstructorDashboard from "../../features/instructor-dashboard";
 import { ApiError, read } from "../../lib/api";
 import { useSession } from "../session-provider";
 
@@ -33,7 +34,7 @@ export default function InstructorRunsPage() {
   }, [session]);
   return (
     <main className="run-shell">
-      <h1>Instructor · รอบที่ได้รับมอบหมาย</h1>
+      <h1>Instructor</h1>
       <p><Link href="/instructor/exams">ตรวจข้อสอบใน assignment ของคุณ</Link></p>
       {loading ? (
         <p role="status">กำลังตรวจบัญชี…</p>
@@ -43,7 +44,11 @@ export default function InstructorRunsPage() {
         </p>
       ) : session.user.role !== "instructor" ? (
         <p role="alert">หน้านี้ใช้ได้เฉพาะ Instructor</p>
-      ) : error ? (
+      ) : (
+        <>
+          <InstructorDashboard />
+          <h2>รอบฝึกที่ได้รับมอบหมาย</h2>
+          {error ? (
         <p role="alert">{error}</p>
       ) : runs.length === 0 ? (
         <p>ยังไม่มีรอบที่ได้รับมอบหมาย</p>
@@ -62,6 +67,8 @@ export default function InstructorRunsPage() {
             </li>
           ))}
         </ol>
+      )}
+        </>
       )}
     </main>
   );
